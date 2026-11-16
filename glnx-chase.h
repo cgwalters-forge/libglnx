@@ -7,8 +7,9 @@
 #pragma once
 
 #include <glib.h>
+#include <sys/types.h>
 
-#include <glnx-missing.h>
+struct glnx_statx;
 
 typedef enum _GlnxChaseFlags {
   /* Default */

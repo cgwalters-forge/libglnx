@@ -43,6 +43,19 @@
 #include <glnx-local-alloc.h>
 #include <glnx-missing.h>
 
+gboolean
+glnx_statx (int                 dfd,
+            const char         *path,
+            unsigned            flags,
+            unsigned int        mask,
+            struct glnx_statx  *buf,
+            GError            **error)
+{
+  if (TEMP_FAILURE_RETRY (statx (dfd, path, flags, mask, (struct statx *) buf)) != 0)
+    return glnx_throw_errno_prefix (error, "statx(%s)", path);
+  return TRUE;
+}
+
 /* From systemd mountpoint-util.c at d2b27a7:
  * This is the original MAX_HANDLE_SZ definition from the kernel, when the API
  * was introduced. We use that in place of any more currently defined value to
