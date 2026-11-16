@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <sys/mman.h>
 #include <sys/ioctl.h>
 #include <sys/sendfile.h>
 #include <errno.h>
@@ -54,6 +55,22 @@ glnx_statx (int                 dfd,
   if (TEMP_FAILURE_RETRY (statx (dfd, path, flags, mask, (struct statx *) buf)) != 0)
     return glnx_throw_errno_prefix (error, "statx(%s)", path);
   return TRUE;
+}
+
+int
+glnx_memfd_create (const char  *name,
+                   unsigned int flags,
+                   GError     **error)
+{
+  int fd;
+
+  fd = memfd_create (name, flags);
+  if (fd < 0)
+    {
+      glnx_throw_errno_prefix (error, "memfd_create(%s)", name);
+      return -1;
+    }
+  return fd;
 }
 
 /* From systemd mountpoint-util.c at d2b27a7:
