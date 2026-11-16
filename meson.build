@@ -122,8 +122,6 @@ libglnx_sources = [
   'glnx-lockfile.c',
   'glnx-lockfile.h',
   'glnx-macros.h',
-  'glnx-missing.h',
-  'glnx-missing-syscall.h',
   'glnx-shutil.c',
   'glnx-shutil.h',
   'glnx-xattrs.c',

@@ -36,7 +36,7 @@
 #include "libglnx-config.h"
 
 #include "glnx-backports.h"
-#include "glnx-missing.h"
+#include "glnx-fdio.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -464,7 +464,6 @@ _glnx_fdwalk_set_cloexec (int lowfd)
 
   g_return_val_if_fail (lowfd >= 0, (errno = EINVAL, -1));
 
-#if (HAVE_DECL_CLOSE_RANGE || defined(__NR_close_range)) && defined(CLOSE_RANGE_CLOEXEC)
   /* close_range() is available in Linux since kernel 5.9, and on FreeBSD at
    * around the same time. It was designed for use in async-signal-safe
    * situations: https://bugs.python.org/issue38061
@@ -478,7 +477,6 @@ _glnx_fdwalk_set_cloexec (int lowfd)
   ret = close_range (lowfd, G_MAXUINT, CLOSE_RANGE_CLOEXEC);
   if (ret == 0 || !(errno == ENOSYS || errno == EINVAL))
     return ret;
-#endif  /* HAVE_DECL_CLOSE_RANGE */
 
   ret = safe_fdwalk (set_cloexec, GINT_TO_POINTER (lowfd));
 
@@ -515,7 +513,6 @@ _glnx_closefrom (int lowfd)
 
   g_return_val_if_fail (lowfd >= 0, (errno = EINVAL, -1));
 
-#if HAVE_DECL_CLOSE_RANGE || defined(__NR_close_range)
   /* close_range() is available in Linux since kernel 5.9, and on FreeBSD at
    * around the same time. It was designed for use in async-signal-safe
    * situations: https://bugs.python.org/issue38061
@@ -525,7 +522,6 @@ _glnx_closefrom (int lowfd)
   ret = close_range (lowfd, G_MAXUINT, 0);
   if (ret == 0 || errno != ENOSYS)
     return ret;
-#endif  /* HAVE_DECL_CLOSE_RANGE */
 
 #if defined(__FreeBSD__) || defined(__OpenBSD__) || \
   (defined(__sun__) && defined(F_CLOSEFROM))
