@@ -1,0 +1,7 @@
+version = 1
+
+[[annotations]]
+path = "uapi/linux/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Linux kernel contributors"
+SPDX-License-Identifier = "GPL-2.0-only WITH Linux-syscall-note"

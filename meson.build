@@ -63,6 +63,7 @@ libglnx_deps = [
   dependency('gio-unix-2.0'),
 ]
 libglnx_inc = include_directories('.')
+libglnx_uapi_inc = include_directories('uapi', is_system : true)
 libglnx_sources = [
   'glnx-backport-autocleanups.h',
   'glnx-backport-autoptr.h',
@@ -98,7 +99,7 @@ libglnx = static_library('glnx',
   libglnx_sources,
   dependencies : libglnx_deps,
   gnu_symbol_visibility : 'hidden',
-  include_directories : libglnx_inc,
+  include_directories : [libglnx_inc, libglnx_uapi_inc],
   install : false)
 libglnx_dep = declare_dependency(
   dependencies : libglnx_deps,
