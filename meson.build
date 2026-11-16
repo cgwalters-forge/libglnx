@@ -24,6 +24,7 @@ cc = meson.get_compiler('c')
 
 
 check_functions = [
+  'close_range',
   'renameat2',
   'memfd_create',
   'copy_file_range',
@@ -50,15 +51,6 @@ foreach check_function : check_functions
     name : check_function + '() is declared',
   )
   conf.set10('HAVE_DECL_' + check_function.underscorify().to_upper(), have_it)
-endforeach
-
-check_functions = [
-  'close_range',
-]
-foreach check_function : check_functions
-  if cc.has_function(check_function)
-    conf.set('HAVE_' + check_function.underscorify().to_upper(), 1)
-  endif
 endforeach
 
 config_h = configure_file(
