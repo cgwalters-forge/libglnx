@@ -24,33 +24,28 @@ cc = meson.get_compiler('c')
 
 
 check_functions = [
-  'close_range',
-  'renameat2',
-  'memfd_create',
-  'copy_file_range',
-  'name_to_handle_at',
+  {'func': 'close_range',       'header': 'unistd.h'},
+  {'func': 'copy_file_range',   'header': 'unistd.h'},
+  {'func': 'memfd_create',      'header': 'sys/mman.h'},
+  {'func': 'name_to_handle_at', 'header': 'fcntl.h'},
+  {'func': 'open_tree',         'header': 'sys/mount.h'},
+  {'func': 'openat2',           'header': 'fcntl.h'},
+  {'func': 'renameat2',         'header': 'stdio.h'},
+  {'func': 'statx',             'header': 'sys/stat.h'},
 ]
 conf = configuration_data()
-foreach check_function : check_functions
+foreach check : check_functions
   have_it = cc.compiles('''
-    #include <sys/types.h>
-    #include <unistd.h>
-    #include <stdio.h>
-    #include <sys/mount.h>
-    #include <fcntl.h>
-    #include <sched.h>
-    #include <linux/loop.h>
-    #include <linux/random.h>
-    #include <sys/mman.h>
+    #include <''' + check['header'] + '''>
 
     void func (void) {
-      (void) ''' + check_function + ''';
+      (void) ''' + check['func'] + ''';
     }
     ''',
     args : '-D_GNU_SOURCE',
-    name : check_function + '() is declared',
+    name : check['func'] + '() is declared',
   )
-  conf.set10('HAVE_DECL_' + check_function.underscorify().to_upper(), have_it)
+  conf.set10('HAVE_DECL_' + check['func'].underscorify().to_upper(), have_it)
 endforeach
 
 config_h = configure_file(
