@@ -64,6 +64,47 @@ libglnx_deps = [
 ]
 libglnx_inc = include_directories('.')
 libglnx_uapi_inc = include_directories('uapi', is_system : true)
+# Syscall number override — based on systemd's approach.
+# Tables are downloaded from https://github.com/hrw/syscalls-table.
+syscall_arch_list = [
+  'alpha',
+  'arc',
+  'arm',
+  'arm64',
+  'i386',
+  'ia64',
+  'loongarch64',
+  'm68k',
+  'mips64',
+  'mips64n32',
+  'mipso32',
+  'parisc',
+  'powerpc',
+  'powerpc64',
+  'riscv32',
+  'riscv64',
+  'sh',
+  's390',
+  's390x',
+  'sparc',
+  'x86_64',
+]
+update_syscall_tables_sh = files('uapi/sys/update-syscall-tables.sh')
+run_target(
+  'update-syscall-tables',
+  command : [update_syscall_tables_sh, meson.current_source_dir() / 'uapi' / 'sys'] + syscall_arch_list,
+)
+syscall_lists = []
+foreach arch : syscall_arch_list
+  syscall_lists += meson.current_source_dir() / 'uapi' / 'sys' / 'syscalls-@0@.txt'.format(arch)
+endforeach
+run_target(
+  'update-syscall-header',
+  command : [files('uapi/sys/generate-syscall.py'),
+             files('uapi/sys/syscall.h'),
+             syscall_lists],
+)
+
 libglnx_sources = [
   'glnx-backport-autocleanups.h',
   'glnx-backport-autoptr.h',
