@@ -17,7 +17,10 @@ libglnx_testlib_dep = declare_dependency(
     libglnx_dep,
     libglnx_deps,
   ],
-  include_directories : include_directories('.'),
+  include_directories : [
+    include_directories('.'),
+    libglnx_uapi_inc,
+  ],
   link_with : libglnx_testlib,
 )
 

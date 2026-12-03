@@ -24,41 +24,28 @@ cc = meson.get_compiler('c')
 
 
 check_functions = [
-  'renameat2',
-  'memfd_create',
-  'copy_file_range',
-  'name_to_handle_at',
+  {'func': 'close_range',       'header': 'unistd.h'},
+  {'func': 'copy_file_range',   'header': 'unistd.h'},
+  {'func': 'memfd_create',      'header': 'sys/mman.h'},
+  {'func': 'name_to_handle_at', 'header': 'fcntl.h'},
+  {'func': 'open_tree',         'header': 'sys/mount.h'},
+  {'func': 'openat2',           'header': 'fcntl.h'},
+  {'func': 'renameat2',         'header': 'stdio.h'},
+  {'func': 'statx',             'header': 'sys/stat.h'},
 ]
 conf = configuration_data()
-foreach check_function : check_functions
+foreach check : check_functions
   have_it = cc.compiles('''
-    #include <sys/types.h>
-    #include <unistd.h>
-    #include <stdio.h>
-    #include <sys/mount.h>
-    #include <fcntl.h>
-    #include <sched.h>
-    #include <linux/loop.h>
-    #include <linux/random.h>
-    #include <sys/mman.h>
+    #include <''' + check['header'] + '''>
 
     void func (void) {
-      (void) ''' + check_function + ''';
+      (void) ''' + check['func'] + ''';
     }
     ''',
     args : '-D_GNU_SOURCE',
-    name : check_function + '() is declared',
+    name : check['func'] + '() is declared',
   )
-  conf.set10('HAVE_DECL_' + check_function.underscorify().to_upper(), have_it)
-endforeach
-
-check_functions = [
-  'close_range',
-]
-foreach check_function : check_functions
-  if cc.has_function(check_function)
-    conf.set('HAVE_' + check_function.underscorify().to_upper(), 1)
-  endif
+  conf.set10('HAVE_DECL_' + check['func'].underscorify().to_upper(), have_it)
 endforeach
 
 config_h = configure_file(
@@ -71,6 +58,48 @@ libglnx_deps = [
   dependency('gio-unix-2.0'),
 ]
 libglnx_inc = include_directories('.')
+libglnx_uapi_inc = include_directories('uapi', is_system : true)
+# Syscall number override — based on systemd's approach.
+# Tables are downloaded from https://github.com/hrw/syscalls-table.
+syscall_arch_list = [
+  'alpha',
+  'arc',
+  'arm',
+  'arm64',
+  'i386',
+  'ia64',
+  'loongarch64',
+  'm68k',
+  'mips64',
+  'mips64n32',
+  'mipso32',
+  'parisc',
+  'powerpc',
+  'powerpc64',
+  'riscv32',
+  'riscv64',
+  'sh',
+  's390',
+  's390x',
+  'sparc',
+  'x86_64',
+]
+update_syscall_tables_sh = files('uapi/sys/update-syscall-tables.sh')
+run_target(
+  'update-syscall-tables',
+  command : [update_syscall_tables_sh, meson.current_source_dir() / 'uapi' / 'sys'] + syscall_arch_list,
+)
+syscall_lists = []
+foreach arch : syscall_arch_list
+  syscall_lists += meson.current_source_dir() / 'uapi' / 'sys' / 'syscalls-@0@.txt'.format(arch)
+endforeach
+run_target(
+  'update-syscall-header',
+  command : [files('uapi/sys/generate-syscall.py'),
+             files('uapi/sys/syscall.h'),
+             syscall_lists],
+)
+
 libglnx_sources = [
   'glnx-backport-autocleanups.h',
   'glnx-backport-autoptr.h',
@@ -93,8 +122,6 @@ libglnx_sources = [
   'glnx-lockfile.c',
   'glnx-lockfile.h',
   'glnx-macros.h',
-  'glnx-missing.h',
-  'glnx-missing-syscall.h',
   'glnx-shutil.c',
   'glnx-shutil.h',
   'glnx-xattrs.c',
@@ -106,7 +133,7 @@ libglnx = static_library('glnx',
   libglnx_sources,
   dependencies : libglnx_deps,
   gnu_symbol_visibility : 'hidden',
-  include_directories : libglnx_inc,
+  include_directories : [libglnx_inc, libglnx_uapi_inc],
   install : false)
 libglnx_dep = declare_dependency(
   dependencies : libglnx_deps,

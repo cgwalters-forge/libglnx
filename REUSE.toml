@@ -1,0 +1,12 @@
+version = 1
+
+[[annotations]]
+path = "uapi/linux/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Linux kernel contributors"
+SPDX-License-Identifier = "GPL-2.0-only WITH Linux-syscall-note"
+
+[[annotations]]
+path = ["uapi/sys/syscall-list.txt", "uapi/sys/syscalls-*.txt"]
+SPDX-FileCopyrightText = "Marcin Juszkiewicz <marcin@juszkiewicz.com.pl>"
+SPDX-License-Identifier = "Apache-2.0"

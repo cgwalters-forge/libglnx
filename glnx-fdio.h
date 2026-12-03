@@ -21,18 +21,20 @@
 
 #pragma once
 
+#include "libglnx-config.h"
+
 #include <glnx-backport-autocleanups.h>
-#include <glnx-missing.h>
 #include <gio/gfiledescriptorbased.h>
-#include <limits.h>
 #include <dirent.h>
-#include <sys/stat.h>
 #include <fcntl.h>
+#include <libgen.h>
+#include <limits.h>
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <sys/xattr.h>
-// For dirname(), and previously basename()
-#include <libgen.h>
+#include <unistd.h>
 
 #include <glnx-macros.h>
 #include <glnx-errors.h>
@@ -316,6 +318,81 @@ glnx_fstatat (int           dfd,
   return TRUE;
 }
 
+#ifndef AT_EMPTY_PATH
+#define AT_EMPTY_PATH 0x1000
+#endif
+
+#ifndef AT_STATX_FORCE_SYNC
+#define AT_STATX_FORCE_SYNC 0x2000
+#endif
+
+#ifndef AT_STATX_DONT_SYNC
+#define AT_STATX_DONT_SYNC 0x4000
+#endif
+
+#define GLNX_STATX_TYPE              0x00000001U
+#define GLNX_STATX_MODE              0x00000002U
+#define GLNX_STATX_NLINK             0x00000004U
+#define GLNX_STATX_UID               0x00000008U
+#define GLNX_STATX_GID               0x00000010U
+#define GLNX_STATX_ATIME             0x00000020U
+#define GLNX_STATX_MTIME             0x00000040U
+#define GLNX_STATX_CTIME             0x00000080U
+#define GLNX_STATX_INO               0x00000100U
+#define GLNX_STATX_SIZE              0x00000200U
+#define GLNX_STATX_BLOCKS            0x00000400U
+#define GLNX_STATX_BASIC_STATS       0x000007ffU
+#define GLNX_STATX_BTIME             0x00000800U
+#define GLNX_STATX_MNT_ID            0x00001000U
+#define GLNX_STATX_DIOALIGN          0x00002000U
+#define GLNX_STATX_MNT_ID_UNIQUE     0x00004000U
+#define GLNX_STATX_SUBVOL            0x00008000U
+#define GLNX_STATX_WRITE_ATOMIC      0x00010000U
+#define GLNX_STATX_DIO_READ_ALIGN    0x00020000U
+#define GLNX_STATX__RESERVED         0x80000000U
+
+struct glnx_statx_timestamp
+{
+  int64_t tv_sec;
+  uint32_t tv_nsec;
+  int32_t __reserved;
+};
+
+struct glnx_statx
+{
+  uint32_t stx_mask;
+  uint32_t stx_blksize;
+  uint64_t stx_attributes;
+  uint32_t stx_nlink;
+  uint32_t stx_uid;
+  uint32_t stx_gid;
+  uint16_t stx_mode;
+  uint16_t __spare0[1];
+  uint64_t stx_ino;
+  uint64_t stx_size;
+  uint64_t stx_blocks;
+  uint64_t stx_attributes_mask;
+  struct glnx_statx_timestamp stx_atime;
+  struct glnx_statx_timestamp stx_btime;
+  struct glnx_statx_timestamp stx_ctime;
+  struct glnx_statx_timestamp stx_mtime;
+  uint32_t stx_rdev_major;
+  uint32_t stx_rdev_minor;
+  uint32_t stx_dev_major;
+  uint32_t stx_dev_minor;
+  uint64_t stx_mnt_id;
+  uint32_t stx_dio_mem_align;
+  uint32_t stx_dio_offset_align;
+  uint64_t stx_subvol;
+  uint32_t stx_atomic_write_unit_min;
+  uint32_t stx_atomic_write_unit_max;
+  uint32_t stx_atomic_write_segments_max;
+  uint32_t stx_dio_read_offset_align;
+  uint32_t stx_atomic_write_unit_max_opt;
+  uint32_t __spare2[1];
+  uint64_t __spare3[8];
+};
+
 /**
  * glnx_statx:
  * @dfd: Directory FD to stat beneath
@@ -334,18 +411,13 @@ glnx_fstatat (int           dfd,
  * Returns: %TRUE on success, or %FALSE setting both @error and `errno`
  * Since: UNRELEASED
  */
-static inline gboolean
+gboolean
 glnx_statx (int                 dfd,
             const char         *path,
             unsigned            flags,
             unsigned int        mask,
             struct glnx_statx  *buf,
-            GError            **error)
-{
-  if (TEMP_FAILURE_RETRY (glnx_statx_syscall (dfd, path, flags, mask, buf)) != 0)
-    return glnx_throw_errno_prefix (error, "statx(%s)", path);
-  return TRUE;
-}
+            GError            **error);
 
 /**
  * glnx_fstatat_allow_noent:
@@ -421,11 +493,57 @@ int glnx_fd_reopen (int      fd,
                     int      flags,
                     GError **error);
 
+#if !HAVE_DECL_NAME_TO_HANDLE_AT
+struct file_handle {
+  unsigned int handle_bytes;
+  int handle_type;
+  unsigned char f_handle[0];
+};
+#endif
+
+#ifndef AT_HANDLE_FID
+#define AT_HANDLE_FID 0x200
+#endif
+
+#ifndef AT_HANDLE_MNT_ID_UNIQUE
+#define AT_HANDLE_MNT_ID_UNIQUE 0x001
+#endif
+
+#ifndef AT_HANDLE_CONNECTABLE
+#define AT_HANDLE_CONNECTABLE 0x002
+#endif
+
 gboolean glnx_name_to_handle_at (int                  dfd,
                                  const char          *path,
                                  int                  flags,
                                  struct file_handle **handle_out,
                                  uint64_t            *mnt_id_out,
                                  GError             **error);
+
+#ifndef F_LINUX_SPECIFIC_BASE
+#define F_LINUX_SPECIFIC_BASE 1024
+#endif
+
+#ifndef F_ADD_SEALS
+#define F_ADD_SEALS (F_LINUX_SPECIFIC_BASE + 9)
+#define F_GET_SEALS (F_LINUX_SPECIFIC_BASE + 10)
+
+#define F_SEAL_SEAL     0x0001
+#define F_SEAL_SHRINK   0x0002
+#define F_SEAL_GROW     0x0004
+#define F_SEAL_WRITE    0x0008
+#endif
+
+#ifndef MFD_CLOEXEC
+#define MFD_CLOEXEC 0x0001U
+#endif
+
+#ifndef MFD_ALLOW_SEALING
+#define MFD_ALLOW_SEALING 0x0002U
+#endif
+
+int glnx_memfd_create (const char  *name,
+                       unsigned int flags,
+                       GError     **error);
 
 G_END_DECLS

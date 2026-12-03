@@ -21,7 +21,6 @@
 #include <glnx-errors.h>
 #include <glnx-fdio.h>
 #include <glnx-local-alloc.h>
-#include <glnx-missing.h>
 
 #include <glnx-chase.h>
 
